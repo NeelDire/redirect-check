@@ -1,0 +1,51 @@
+╭───────────────────────────────── github.com ─────────────────────────────────╮
+│ PASS   0 failures  ·  0 warnings  ·  9 passed    145 ms                      │
+│ hosts  github.com, www.github.com                                            │
+│ Cloudflare DNS over HTTPS                                                    │
+╰──────────────────────────── redirect-check 0.1.0 ────────────────────────────╯
+
+DNS ────────────────────────────────────────────────────────────────────────────
+Host             Type    Result                                             TTL 
+────────────────────────────────────────────────────────────────────────────────
+github.com       NS      dns1.p08.nsone.net, dns2.p08.nsone.net,            1511
+                         dns3.p08.nsone.net, dns4.p08.nsone.net +4 more         
+github.com       A       140.82.113.3                                       10  
+www.github.com   CNAME   github.com                                         1656
+
+Redirects ──────────────────────────────────────────────────────────────────────
+URL                        Chain             Final                 Time         
+────────────────────────────────────────────────────────────────────────────────
+http://github.com/         301 → 200         https://github.com/   110 ms   PASS
+https://github.com/        200               https://github.com/   68 ms    PASS
+http://www.github.com/     301 → 301 → 200   https://github.com/   93 ms    PASS
+https://www.github.com/    301 → 200         https://github.com/   61 ms    PASS
+
+Chains ─────────────────────────────────────────────────────────────────────────
+http://github.com/
+  1  301    73 ms  http://github.com/
+       → https://github.com/
+  2  200    35 ms  https://github.com/
+
+https://github.com/
+  1  200    67 ms  https://github.com/
+
+http://www.github.com/
+  1  301    34 ms  http://www.github.com/
+       → https://www.github.com/
+  2  301    38 ms  https://www.github.com/
+       → https://github.com/
+  3  200    19 ms  https://github.com/
+
+https://www.github.com/
+  1  301    39 ms  https://www.github.com/
+       → https://github.com/
+  2  200    18 ms  https://github.com/
+
+TLS ────────────────────────────────────────────────────────────────────────────
+Host                 Status      Match     Expires     Issuer                   
+────────────────────────────────────────────────────────────────────────────────
+github.com           trusted     yes       52 days     Sectigo Limited      PASS
+www.github.com       trusted     yes       52 days     Sectigo Limited      PASS
+
+Findings ───────────────────────────────────────────────────────────────────────
+  No problems found.

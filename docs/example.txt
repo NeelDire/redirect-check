@@ -1,0 +1,43 @@
+╭──────────────────────────────── example.com ─────────────────────────────────╮
+│ FAIL   1 failure  ·  2 warnings  ·  6 passed    142 ms                       │
+│ hosts  example.com, www.example.com                                          │
+│ Cloudflare DNS over HTTPS                                                    │
+╰──────────────────────────── redirect-check 0.1.0 ────────────────────────────╯
+
+DNS ────────────────────────────────────────────────────────────────────────────
+Host              Type   Result                                            TTL  
+────────────────────────────────────────────────────────────────────────────────
+example.com       NS     hera.ns.cloudflare.com,                           74637
+                         elliott.ns.cloudflare.com                              
+example.com       A      172.66.147.243, 104.20.23.154                     60   
+example.com       AAAA   2606:4700:10::6814:179a,                          23   
+                         2606:4700:10::ac42:93f3                                
+www.example.com   A      104.20.23.154, 172.66.147.243                     49   
+www.example.com   AAAA   2606:4700:10::6814:179a,                          300  
+                         2606:4700:10::ac42:93f3                                
+
+Redirects ──────────────────────────────────────────────────────────────────────
+URL                           Chain    Final                        Time        
+────────────────────────────────────────────────────────────────────────────────
+http://example.com/           200      http://example.com/          71 ms   WARN
+https://example.com/          200      https://example.com/         75 ms   PASS
+http://www.example.com/       200      http://www.example.com/      48 ms   WARN
+https://www.example.com/      200      https://www.example.com/     55 ms   PASS
+
+TLS ────────────────────────────────────────────────────────────────────────────
+Host                  Status      Match     Expires     Issuer                  
+────────────────────────────────────────────────────────────────────────────────
+example.com           trusted     yes       78 days     SSL Corporation     PASS
+www.example.com       trusted     yes       78 days     SSL Corporation     PASS
+
+Findings ───────────────────────────────────────────────────────────────────────
+  FAIL  destination_mismatch
+       Variants do not land on the same URL
+         http://example.com/ → http://example.com/
+         https://example.com/ → https://example.com/
+         http://www.example.com/ → http://www.example.com/
+         https://www.example.com/ → https://www.example.com/
+  WARN  http_not_https
+       http://example.com/ does not redirect to HTTPS
+  WARN  http_not_https
+       http://www.example.com/ does not redirect to HTTPS

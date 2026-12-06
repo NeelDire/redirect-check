@@ -1,0 +1,203 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/NeelDire/redirect-check/schema/output.schema.json",
+  "title": "redirect-check report",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "elapsed_ms", "options", "summary", "targets", "explain"],
+  "properties": {
+    "version": { "type": "string" },
+    "elapsed_ms": { "type": "integer", "minimum": 0 },
+    "options": { "$ref": "#/$defs/options" },
+    "summary": { "$ref": "#/$defs/summary" },
+    "targets": { "type": "array", "items": { "$ref": "#/$defs/target" } },
+    "explain": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/explain" }] }
+  },
+  "$defs": {
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "passed", "warnings", "failures"],
+      "properties": {
+        "status": { "enum": ["pass", "warn", "fail"] },
+        "passed": { "type": "integer", "minimum": 0 },
+        "warnings": { "type": "integer", "minimum": 0 },
+        "failures": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "options": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "dns",
+        "doh_provider",
+        "doh_url",
+        "expect",
+        "max_hops",
+        "timeout_seconds",
+        "include_www",
+        "strict"
+      ],
+      "properties": {
+        "dns": { "enum": ["doh", "system"] },
+        "doh_provider": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
+        "doh_url": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
+        "expect": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
+        "max_hops": { "type": "integer", "minimum": 1 },
+        "timeout_seconds": { "type": "number", "exclusiveMinimum": 0 },
+        "include_www": { "type": "boolean" },
+        "strict": { "type": "boolean" }
+      }
+    },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "target",
+        "registrable_domain",
+        "hosts",
+        "checked_apex_and_www",
+        "resolver",
+        "elapsed_ms",
+        "dns",
+        "probes",
+        "tls",
+        "findings",
+        "checks",
+        "summary"
+      ],
+      "properties": {
+        "target": { "type": "string" },
+        "registrable_domain": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
+        "hosts": { "type": "array", "items": { "type": "string" } },
+        "checked_apex_and_www": { "type": "boolean" },
+        "resolver": { "type": "string" },
+        "elapsed_ms": { "type": "integer", "minimum": 0 },
+        "dns": { "type": "array", "items": { "$ref": "#/$defs/dns" } },
+        "probes": { "type": "array", "items": { "$ref": "#/$defs/probe" } },
+        "tls": { "type": "array", "items": { "$ref": "#/$defs/tls" } },
+        "findings": { "type": "array", "items": { "$ref": "#/$defs/finding" } },
+        "checks": { "type": "array", "items": { "$ref": "#/$defs/check" } },
+        "summary": { "$ref": "#/$defs/summary" }
+      }
+    },
+    "dns": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["host", "rtype", "values", "ttl", "status", "error"],
+      "properties": {
+        "host": { "type": "string" },
+        "rtype": { "enum": ["NS", "A", "AAAA", "CNAME"] },
+        "values": { "type": "array", "items": { "type": "string" } },
+        "ttl": { "anyOf": [{ "type": "null" }, { "type": "integer", "minimum": 0 }] },
+        "status": { "type": "string" },
+        "error": { "anyOf": [{ "type": "null" }, { "type": "string" }] }
+      }
+    },
+    "probe": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "url",
+        "hops",
+        "final_url",
+        "final_status",
+        "elapsed_ms",
+        "loop",
+        "too_many_hops",
+        "error",
+        "verification_disabled"
+      ],
+      "properties": {
+        "url": { "type": "string" },
+        "hops": { "type": "array", "items": { "$ref": "#/$defs/hop" } },
+        "final_url": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
+        "final_status": { "anyOf": [{ "type": "null" }, { "type": "integer" }] },
+        "elapsed_ms": { "type": "integer", "minimum": 0 },
+        "loop": { "type": "boolean" },
+        "too_many_hops": { "type": "boolean" },
+        "error": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
+        "verification_disabled": { "type": "boolean" }
+      }
+    },
+    "hop": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["url", "status", "location", "elapsed_ms", "error", "tls_verify_failed"],
+      "properties": {
+        "url": { "type": "string" },
+        "status": { "anyOf": [{ "type": "null" }, { "type": "integer" }] },
+        "location": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
+        "elapsed_ms": { "type": "integer", "minimum": 0 },
+        "error": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
+        "tls_verify_failed": { "type": "boolean" }
+      }
+    },
+    "tls": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "host",
+        "port",
+        "trusted",
+        "hostname_match",
+        "issuer",
+        "subject",
+        "sans",
+        "not_before",
+        "not_after",
+        "days_remaining",
+        "error",
+        "trust_error"
+      ],
+      "properties": {
+        "host": { "type": "string" },
+        "port": { "type": "integer", "minimum": 1, "maximum": 65535 },
+        "trusted": { "anyOf": [{ "type": "null" }, { "type": "boolean" }] },
+        "hostname_match": { "anyOf": [{ "type": "null" }, { "type": "boolean" }] },
+        "issuer": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
+        "subject": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
+        "sans": { "type": "array", "items": { "type": "string" } },
+        "not_before": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
+        "not_after": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
+        "days_remaining": { "anyOf": [{ "type": "null" }, { "type": "integer" }] },
+        "error": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
+        "trust_error": { "anyOf": [{ "type": "null" }, { "type": "string" }] }
+      }
+    },
+    "finding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["severity", "code", "check", "subject", "message", "details"],
+      "properties": {
+        "severity": { "enum": ["warn", "fail"] },
+        "code": { "type": "string" },
+        "check": { "type": "string" },
+        "subject": { "type": "string" },
+        "message": { "type": "string" },
+        "details": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "check": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "status"],
+      "properties": {
+        "name": { "type": "string" },
+        "status": { "enum": ["pass", "warn", "fail", "skip"] }
+      }
+    },
+    "explain": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["skipped", "model", "text", "error", "reason"],
+      "properties": {
+        "skipped": { "type": "boolean" },
+        "model": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
+        "text": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
+        "error": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
+        "reason": { "anyOf": [{ "type": "null" }, { "type": "string" }] }
+      }
+    }
+  }
+}

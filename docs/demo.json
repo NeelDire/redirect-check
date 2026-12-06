@@ -1,0 +1,308 @@
+{
+  "version": "0.1.0",
+  "elapsed_ms": 173,
+  "options": {
+    "dns": "doh",
+    "doh_provider": "cloudflare",
+    "doh_url": null,
+    "expect": null,
+    "max_hops": 10,
+    "timeout_seconds": 20,
+    "include_www": true,
+    "strict": false
+  },
+  "summary": {
+    "status": "pass",
+    "passed": 9,
+    "warnings": 0,
+    "failures": 0
+  },
+  "targets": [
+    {
+      "target": "github.com",
+      "registrable_domain": "github.com",
+      "hosts": [
+        "github.com",
+        "www.github.com"
+      ],
+      "checked_apex_and_www": true,
+      "resolver": "Cloudflare DNS over HTTPS",
+      "elapsed_ms": 145,
+      "dns": [
+        {
+          "host": "github.com",
+          "rtype": "NS",
+          "values": [
+            "dns1.p08.nsone.net",
+            "dns2.p08.nsone.net",
+            "dns3.p08.nsone.net",
+            "dns4.p08.nsone.net",
+            "ns-1283.awsdns-32.org",
+            "ns-1707.awsdns-21.co.uk",
+            "ns-421.awsdns-52.com",
+            "ns-520.awsdns-01.net"
+          ],
+          "ttl": 1511,
+          "status": "NOERROR",
+          "error": null
+        },
+        {
+          "host": "github.com",
+          "rtype": "A",
+          "values": [
+            "140.82.113.3"
+          ],
+          "ttl": 10,
+          "status": "NOERROR",
+          "error": null
+        },
+        {
+          "host": "github.com",
+          "rtype": "AAAA",
+          "values": [],
+          "ttl": null,
+          "status": "NOERROR",
+          "error": null
+        },
+        {
+          "host": "github.com",
+          "rtype": "CNAME",
+          "values": [],
+          "ttl": null,
+          "status": "NOERROR",
+          "error": null
+        },
+        {
+          "host": "www.github.com",
+          "rtype": "NS",
+          "values": [],
+          "ttl": null,
+          "status": "NOERROR",
+          "error": null
+        },
+        {
+          "host": "www.github.com",
+          "rtype": "A",
+          "values": [],
+          "ttl": null,
+          "status": "NOERROR",
+          "error": null
+        },
+        {
+          "host": "www.github.com",
+          "rtype": "AAAA",
+          "values": [],
+          "ttl": null,
+          "status": "NOERROR",
+          "error": null
+        },
+        {
+          "host": "www.github.com",
+          "rtype": "CNAME",
+          "values": [
+            "github.com"
+          ],
+          "ttl": 1656,
+          "status": "NOERROR",
+          "error": null
+        }
+      ],
+      "probes": [
+        {
+          "url": "http://github.com/",
+          "hops": [
+            {
+              "url": "http://github.com/",
+              "status": 301,
+              "location": "https://github.com/",
+              "elapsed_ms": 73,
+              "error": null,
+              "tls_verify_failed": false
+            },
+            {
+              "url": "https://github.com/",
+              "status": 200,
+              "location": null,
+              "elapsed_ms": 35,
+              "error": null,
+              "tls_verify_failed": false
+            }
+          ],
+          "final_url": "https://github.com/",
+          "final_status": 200,
+          "elapsed_ms": 110,
+          "loop": false,
+          "too_many_hops": false,
+          "error": null,
+          "verification_disabled": false
+        },
+        {
+          "url": "https://github.com/",
+          "hops": [
+            {
+              "url": "https://github.com/",
+              "status": 200,
+              "location": null,
+              "elapsed_ms": 67,
+              "error": null,
+              "tls_verify_failed": false
+            }
+          ],
+          "final_url": "https://github.com/",
+          "final_status": 200,
+          "elapsed_ms": 68,
+          "loop": false,
+          "too_many_hops": false,
+          "error": null,
+          "verification_disabled": false
+        },
+        {
+          "url": "http://www.github.com/",
+          "hops": [
+            {
+              "url": "http://www.github.com/",
+              "status": 301,
+              "location": "https://www.github.com/",
+              "elapsed_ms": 34,
+              "error": null,
+              "tls_verify_failed": false
+            },
+            {
+              "url": "https://www.github.com/",
+              "status": 301,
+              "location": "https://github.com/",
+              "elapsed_ms": 38,
+              "error": null,
+              "tls_verify_failed": false
+            },
+            {
+              "url": "https://github.com/",
+              "status": 200,
+              "location": null,
+              "elapsed_ms": 19,
+              "error": null,
+              "tls_verify_failed": false
+            }
+          ],
+          "final_url": "https://github.com/",
+          "final_status": 200,
+          "elapsed_ms": 93,
+          "loop": false,
+          "too_many_hops": false,
+          "error": null,
+          "verification_disabled": false
+        },
+        {
+          "url": "https://www.github.com/",
+          "hops": [
+            {
+              "url": "https://www.github.com/",
+              "status": 301,
+              "location": "https://github.com/",
+              "elapsed_ms": 39,
+              "error": null,
+              "tls_verify_failed": false
+            },
+            {
+              "url": "https://github.com/",
+              "status": 200,
+              "location": null,
+              "elapsed_ms": 18,
+              "error": null,
+              "tls_verify_failed": false
+            }
+          ],
+          "final_url": "https://github.com/",
+          "final_status": 200,
+          "elapsed_ms": 61,
+          "loop": false,
+          "too_many_hops": false,
+          "error": null,
+          "verification_disabled": false
+        }
+      ],
+      "tls": [
+        {
+          "host": "github.com",
+          "port": 443,
+          "trusted": true,
+          "hostname_match": true,
+          "issuer": "Sectigo Limited",
+          "subject": "github.com",
+          "sans": [
+            "github.com",
+            "www.github.com"
+          ],
+          "not_before": "2026-10-30T00:00:00Z",
+          "not_after": "2027-01-27T23:59:59Z",
+          "days_remaining": 52,
+          "error": null,
+          "trust_error": null
+        },
+        {
+          "host": "www.github.com",
+          "port": 443,
+          "trusted": true,
+          "hostname_match": true,
+          "issuer": "Sectigo Limited",
+          "subject": "github.com",
+          "sans": [
+            "github.com",
+            "www.github.com"
+          ],
+          "not_before": "2026-10-30T00:00:00Z",
+          "not_after": "2027-01-27T23:59:59Z",
+          "days_remaining": 52,
+          "error": null,
+          "trust_error": null
+        }
+      ],
+      "findings": [],
+      "checks": [
+        {
+          "name": "dns:github.com",
+          "status": "pass"
+        },
+        {
+          "name": "dns:www.github.com",
+          "status": "pass"
+        },
+        {
+          "name": "url:http://github.com/",
+          "status": "pass"
+        },
+        {
+          "name": "url:https://github.com/",
+          "status": "pass"
+        },
+        {
+          "name": "url:http://www.github.com/",
+          "status": "pass"
+        },
+        {
+          "name": "url:https://www.github.com/",
+          "status": "pass"
+        },
+        {
+          "name": "tls:github.com:443",
+          "status": "pass"
+        },
+        {
+          "name": "tls:www.github.com:443",
+          "status": "pass"
+        },
+        {
+          "name": "consistency",
+          "status": "pass"
+        }
+      ],
+      "summary": {
+        "status": "pass",
+        "passed": 9,
+        "warnings": 0,
+        "failures": 0
+      }
+    }
+  ],
+  "explain": null
+}
