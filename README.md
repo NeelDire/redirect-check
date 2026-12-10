@@ -40,6 +40,7 @@ redirect-check example.com --json
 redirect-check example.com --explain
 redirect-check example.com --dns system
 redirect-check example.com --dns doh --doh google
+redirect-check example.com --no-hsts
 ```
 
 A bare domain, or a URL with no path, is checked on **http and https** for **both the apex and www**. A URL with a path is checked on both schemes for that host only. `--no-www` skips the apex/www pair. IP addresses are probed but not given DNS name lookups.
@@ -98,7 +99,7 @@ Findings ───────────────────────�
        http://www.example.com/ does not redirect to HTTPS
 ```
 
-That was `redirect-check example.com --compact` against Cloudflare DoH. Certificate expiry and TTLs will move.
+That was `redirect-check example.com --compact` against Cloudflare DoH. Certificate expiry and TTLs will move. The transcript is from version 0.1.0 and does not show the HSTS column.
 
 ## Checks
 
@@ -108,6 +109,7 @@ For each target:
 | --- | --- |
 | DNS | NS, A, AAAA, and CNAME for each hostname. Records that belong to a CNAME target are not relabeled as the alias. |
 | Redirects | GET each URL, following 301, 302, 303, 307, and 308 up to `--max-hops` (default 10). Response bodies are not downloaded. |
+| HSTS | `Strict-Transport-Security` on each probe that finishes on HTTPS. Warns when the header is missing, not valid, or has `max-age` below 31536000 seconds (365 days). The report records `max-age`, `includeSubDomains`, and `preload`. A header meets the usual preload directives when `max-age` is at least 31536000 and both of those directives are present. `--no-hsts` skips this check. Warnings are attached to that probe's URL check. |
 | TLS | Certificate chain on the HTTPS port: trust against the platform store, hostname match (SAN, then CN, one-label wildcards), issuer, and days left. |
 | Consistency | Whether every finished probe landed on the same URL. |
 | Expect | Present only with `--expect`. Every finished probe must land on that URL. |
@@ -116,7 +118,7 @@ A hostname that does not resolve is still connected, when possible, so a disagre
 
 Comparison ignores fragments, default ports, scheme and host case, and a trailing slash on a non-root path. Query strings are significant. Loop detection keeps non-root trailing slashes, so `/docs` → `/docs/` is not a loop.
 
-This tool does not follow HTML meta refreshes, apply HSTS preload, validate DNSSEC, or query WHOIS.
+This tool does not follow HTML meta refreshes, consult the HSTS preload list, validate DNSSEC, or query WHOIS. The HSTS check only reads the `Strict-Transport-Security` header on each probe's final HTTPS response.
 
 ### Pass, warn, fail
 
@@ -136,6 +138,9 @@ The header counts **checks**, not lines of output. A check fails if any failure 
 | `http_error_status` | fail | Final status is 4xx or 5xx |
 | `https_downgrade` | fail | An HTTPS URL ended on HTTP |
 | `http_not_https` | warn | An HTTP URL never moved to HTTPS |
+| `hsts_missing` | warn | Final HTTPS response has no Strict-Transport-Security header |
+| `hsts_invalid` | warn | Header is present but not valid, or max-age is missing |
+| `hsts_short_max_age` | warn | max-age is below 31536000 seconds |
 | `destination_mismatch` | fail | Variants landed on different URLs |
 | `expect_mismatch` | fail | A variant missed `--expect` |
 | `tls_expired` | fail | Not valid anymore |
@@ -212,6 +217,20 @@ Top of the github.com capture in [`docs/demo.json`](docs/demo.json):
   ]
 }
 ```
+
+Probes in current reports also include `hsts`. It is `null` when the probe did not finish on an HTTPS response, or when `--no-hsts` was set. Otherwise the object has this shape (`raw` is the final response's header):
+
+```json
+{
+  "raw": "max-age=31536000; includeSubDomains; preload",
+  "max_age": 31536000,
+  "include_subdomains": true,
+  "preload": true,
+  "valid": true
+}
+```
+
+`valid` is true only when that header parsed and included a numeric max-age. A missing header has `"raw": null` and `"valid": false`. `options.hsts` is false when the check was skipped. The github.com capture above is from version 0.1.0 and does not include these fields.
 
 Color and progress stay off stdout in JSON mode, so the document can be piped.
 

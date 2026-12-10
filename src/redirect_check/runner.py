@@ -1,4 +1,4 @@
-"""Run DNS, redirect, and TLS checks for one or more targets."""
+"""Run DNS, redirect, HSTS, and TLS checks for one or more targets."""
 
 from __future__ import annotations
 
@@ -42,6 +42,7 @@ def check_domains(
     include_www: bool = True,
     expect: str | None = None,
     strict: bool = False,
+    hsts: bool = True,
 ) -> RunReport:
     """Check domains or URLs and return the report. This does not print or call the xAI API."""
     plans = parse_targets(targets, include_www=include_www)
@@ -55,6 +56,7 @@ def check_domains(
         include_www=include_www,
         expect=expect,
         strict=strict,
+        hsts=hsts,
     )
     return execute(plans, settings)
 
@@ -221,7 +223,11 @@ async def _probe(
         transport, verify=True, timeout=settings.timeout, trust_env=trust_env
     ) as client:
         result = await follow_redirects(
-            client, url, max_hops=settings.max_hops, timeout=settings.timeout
+            client,
+            url,
+            max_hops=settings.max_hops,
+            timeout=settings.timeout,
+            hsts=settings.hsts,
         )
     if not _should_retry_without_verify(result):
         return result
@@ -229,7 +235,11 @@ async def _probe(
         transport, verify=False, timeout=settings.timeout, trust_env=trust_env
     ) as insecure:
         retried = await follow_redirects(
-            insecure, url, max_hops=settings.max_hops, timeout=settings.timeout
+            insecure,
+            url,
+            max_hops=settings.max_hops,
+            timeout=settings.timeout,
+            hsts=settings.hsts,
         )
     if any(hop.status is not None for hop in retried.hops):
         retried.verification_disabled = True
@@ -269,6 +279,7 @@ def _options(settings: Settings) -> Options:
         timeout_seconds=settings.timeout,
         include_www=settings.include_www,
         strict=settings.strict,
+        hsts=settings.hsts,
     )
 
 

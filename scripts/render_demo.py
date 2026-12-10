@@ -47,9 +47,7 @@ def main() -> None:
     text = console.export_text(clear=False)
     (docs / "demo.svg").write_text(svg, encoding="utf-8")
     (docs / "demo.txt").write_text(text, encoding="utf-8")
-    (docs / "demo.json").write_text(
-        json.dumps(report.to_dict(), indent=2) + "\n", encoding="utf-8"
-    )
+    (docs / "demo.json").write_text(json.dumps(report.to_dict(), indent=2) + "\n", encoding="utf-8")
     print(text)
     print(
         f"summary {report.summary.status} "

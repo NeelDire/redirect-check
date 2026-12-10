@@ -17,12 +17,13 @@ DEFAULT_API_BASE = "https://api.x.ai/v1"
 _MAX_PROMPT_CHARS = 100_000
 
 SYSTEM_PROMPT = """
-You diagnose DNS, HTTP redirect, and TLS findings for domain operators.
+You diagnose DNS, HTTP redirect, HSTS, and TLS findings for domain operators.
 You receive JSON from redirect-check. Write a diagnosis they can act on.
 Rules:
 - Use only facts in the JSON. Do not invent status codes, records, or timings.
 - For each failure or warning, say what happened, the likely cause, and the
-  concrete change: DNS, registrar forwarding, a server redirect, or renewal.
+  concrete change: DNS, registrar forwarding, a server redirect, a
+  Strict-Transport-Security header, or certificate renewal.
 - When apex/www or HTTP/HTTPS disagree, name the canonical URL the evidence
   supports and what to change so the other variants match it.
 - When everything passed, say so and mention any warnings.

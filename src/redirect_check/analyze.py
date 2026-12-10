@@ -13,6 +13,7 @@ from urllib.parse import urlsplit
 
 from redirect_check.certs import EXPIRING_WITHIN_DAYS, expiry_phrase
 from redirect_check.follow import REDIRECT_STATUSES
+from redirect_check.hsts import HSTS_MIN_MAX_AGE
 from redirect_check.models import (
     Check,
     DnsRecord,
@@ -300,7 +301,65 @@ def _probe_findings(probe: ProbeResult) -> list[Finding]:
                 message=f"{probe.url} does not redirect to HTTPS",
             )
         )
+    findings.extend(_hsts_findings(probe))
     return findings
+
+
+def _hsts_findings(probe: ProbeResult) -> list[Finding]:
+    policy = probe.hsts
+    if policy is None:
+        return []
+    check = f"url:{probe.url}"
+    where = _hsts_where(probe)
+    if policy.raw is None:
+        return [
+            Finding(
+                severity="warn",
+                code="hsts_missing",
+                check=check,
+                subject=probe.url,
+                message=f"{where} does not send a Strict-Transport-Security header",
+            )
+        ]
+    if not policy.valid or policy.max_age is None:
+        return [
+            Finding(
+                severity="warn",
+                code="hsts_invalid",
+                check=check,
+                subject=probe.url,
+                message=(
+                    f"{where} has a Strict-Transport-Security header that is missing "
+                    "max-age or could not be parsed"
+                ),
+                details=[policy.raw],
+            )
+        ]
+    if policy.max_age < HSTS_MIN_MAX_AGE:
+        note = ""
+        if policy.max_age == 0:
+            note = " (browsers drop a policy whose max-age is 0)"
+        return [
+            Finding(
+                severity="warn",
+                code="hsts_short_max_age",
+                check=check,
+                subject=probe.url,
+                message=(
+                    f"{where} Strict-Transport-Security max-age is {policy.max_age} seconds, "
+                    f"below {HSTS_MIN_MAX_AGE}{note}"
+                ),
+                details=[policy.raw],
+            )
+        ]
+    return []
+
+
+def _hsts_where(probe: ProbeResult) -> str:
+    final = probe.final_url or probe.url
+    if final == probe.url:
+        return probe.url
+    return f"{probe.url} (final {final})"
 
 
 def _tls_findings(result: TlsResult) -> list[Finding]:

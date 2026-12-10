@@ -10,6 +10,7 @@ from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.x509.oid import NameOID
 
+from redirect_check import __version__
 from redirect_check.models import (
     Check,
     ExplainBlock,
@@ -88,7 +89,7 @@ def sample_report(*, status: str = "pass", findings=None, explain=None) -> RunRe
         summary=summary,
     )
     return RunReport(
-        version="0.1.0",
+        version=__version__,
         elapsed_ms=120,
         options=Options(
             dns="doh",
@@ -99,6 +100,7 @@ def sample_report(*, status: str = "pass", findings=None, explain=None) -> RunRe
             timeout_seconds=10,
             include_www=True,
             strict=False,
+            hsts=True,
         ),
         summary=summary,
         targets=[target],
