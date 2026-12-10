@@ -16,6 +16,7 @@ class Settings:
     include_www: bool = True
     expect: str | None = None
     strict: bool = False
+    hsts: bool = True
     explain: bool = False
     model: str = "grok-4.7"
     compact: bool = False
@@ -37,6 +38,7 @@ class Options:
     timeout_seconds: float
     include_www: bool
     strict: bool
+    hsts: bool
 
 
 @dataclass
@@ -61,6 +63,21 @@ class DnsRecord:
 
 
 @dataclass
+class HstsPolicy:
+    """Strict-Transport-Security on a final HTTPS response.
+
+    ``raw`` is null when that response omitted the header. ``valid`` is true
+    only when the header parsed and included a numeric max-age.
+    """
+
+    raw: str | None
+    max_age: int | None
+    include_subdomains: bool
+    preload: bool
+    valid: bool
+
+
+@dataclass
 class Hop:
     url: str
     status: int | None
@@ -81,6 +98,7 @@ class ProbeResult:
     too_many_hops: bool = False
     error: str | None = None
     verification_disabled: bool = False
+    hsts: HstsPolicy | None = None
 
 
 @dataclass

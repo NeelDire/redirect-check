@@ -29,6 +29,7 @@ examples:
   redirect-check example.com --explain
   redirect-check example.com --dns system
   redirect-check example.com --dns doh --doh google
+  redirect-check example.com --no-hsts
 
 A bare domain is checked on http and https, for both the apex and www.
 A URL with a path is checked on both schemes for that host only.
@@ -73,6 +74,7 @@ def run(argv: list[str] | None = None) -> int:
         include_www=not args.no_www,
         expect=expect,
         strict=args.strict,
+        hsts=not args.no_hsts,
         explain=args.explain,
         model=args.model or os.environ.get("XAI_MODEL") or DEFAULT_MODEL,
         compact=args.compact,
@@ -101,8 +103,9 @@ def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="redirect-check",
         description=(
-            "Check whether domains resolve, redirect, and present a TLS certificate "
-            "that matches — including differences between HTTP and HTTPS, and apex and www."
+            "Check whether domains resolve, redirect, send HSTS, and present a TLS "
+            "certificate that matches — including differences between HTTP and HTTPS, "
+            "and apex and www."
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=EPILOG,
@@ -157,6 +160,11 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--compact", action="store_true", help="hide hop-by-hop redirect chains")
     parser.add_argument("--json", action="store_true", help="write a JSON document to stdout")
     parser.add_argument("--strict", action="store_true", help="exit 1 when any warning is present")
+    parser.add_argument(
+        "--no-hsts",
+        action="store_true",
+        help="do not read Strict-Transport-Security or warn about it",
+    )
     parser.add_argument(
         "--explain",
         action="store_true",

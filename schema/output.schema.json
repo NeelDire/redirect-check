@@ -36,7 +36,8 @@
         "max_hops",
         "timeout_seconds",
         "include_www",
-        "strict"
+        "strict",
+        "hsts"
       ],
       "properties": {
         "dns": { "enum": ["doh", "system"] },
@@ -46,7 +47,8 @@
         "max_hops": { "type": "integer", "minimum": 1 },
         "timeout_seconds": { "type": "number", "exclusiveMinimum": 0 },
         "include_www": { "type": "boolean" },
-        "strict": { "type": "boolean" }
+        "strict": { "type": "boolean" },
+        "hsts": { "type": "boolean" }
       }
     },
     "target": {
@@ -106,7 +108,8 @@
         "loop",
         "too_many_hops",
         "error",
-        "verification_disabled"
+        "verification_disabled",
+        "hsts"
       ],
       "properties": {
         "url": { "type": "string" },
@@ -117,7 +120,20 @@
         "loop": { "type": "boolean" },
         "too_many_hops": { "type": "boolean" },
         "error": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
-        "verification_disabled": { "type": "boolean" }
+        "verification_disabled": { "type": "boolean" },
+        "hsts": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/hsts" }] }
+      }
+    },
+    "hsts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["raw", "max_age", "include_subdomains", "preload", "valid"],
+      "properties": {
+        "raw": { "anyOf": [{ "type": "null" }, { "type": "string" }] },
+        "max_age": { "anyOf": [{ "type": "null" }, { "type": "integer", "minimum": 0 }] },
+        "include_subdomains": { "type": "boolean" },
+        "preload": { "type": "boolean" },
+        "valid": { "type": "boolean" }
       }
     },
     "hop": {

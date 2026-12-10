@@ -2,7 +2,8 @@ from datetime import UTC, datetime, timedelta
 
 from redirect_check.analyze import analyze_target, summarize
 from redirect_check.certs import evaluate_certificate
-from redirect_check.models import Check, DnsRecord, Hop, ProbeResult, TlsResult
+from redirect_check.hsts import HSTS_MIN_MAX_AGE
+from redirect_check.models import Check, DnsRecord, Hop, HstsPolicy, ProbeResult, TlsResult
 from tests.conftest import make_certificate
 
 
@@ -309,3 +310,104 @@ def test_unreachable_tls_and_verification_skipped():
 def test_single_landing_skips_consistency():
     _findings_out, checks = _findings()
     assert {c.name: c.status for c in checks}["consistency"] == "skip"
+
+
+def _hsts(**overrides) -> HstsPolicy:
+    policy = HstsPolicy(
+        raw="max-age=31536000; includeSubDomains",
+        max_age=HSTS_MIN_MAX_AGE,
+        include_subdomains=True,
+        preload=False,
+        valid=True,
+    )
+    for key, value in overrides.items():
+        setattr(policy, key, value)
+    return policy
+
+
+def test_valid_hsts_is_not_a_finding():
+    findings, checks = _findings(
+        probes=[
+            _probe("http://example.com/", final="https://example.com/", hsts=_hsts()),
+            _probe("https://example.com/", hsts=_hsts(preload=True)),
+        ]
+    )
+    assert findings == []
+    assert {c.name: c.status for c in checks}["url:https://example.com/"] == "pass"
+
+
+def test_hsts_missing_short_and_invalid_are_warnings():
+    missing, checks = _findings(
+        probes=[
+            _probe(
+                "http://example.com/",
+                final="https://example.com/",
+                hsts=_hsts(raw=None, max_age=None, include_subdomains=False, valid=False),
+            )
+        ]
+    )
+    assert _codes(missing) == ["hsts_missing"]
+    assert "final https://example.com/" in missing[0].message
+    assert {c.name: c.status for c in checks}["url:http://example.com/"] == "warn"
+    summary = summarize(checks)
+    assert summary.status == "warn"
+    assert summary.failures == 0
+    assert summary.warnings == 1
+
+    short, _checks = _findings(
+        probes=[_probe("https://example.com/", hsts=_hsts(raw="max-age=86400", max_age=86400))]
+    )
+    assert _codes(short) == ["hsts_short_max_age"]
+    assert "86400" in short[0].message
+    assert short[0].details == ["max-age=86400"]
+
+    zero, _checks = _findings(
+        probes=[_probe("https://example.com/", hsts=_hsts(raw="max-age=0", max_age=0))]
+    )
+    assert _codes(zero) == ["hsts_short_max_age"]
+    assert "0 seconds" in zero[0].message
+
+    exact, _checks = _findings(
+        probes=[
+            _probe(
+                "https://example.com/",
+                hsts=_hsts(raw="max-age=31536000", include_subdomains=False, preload=False),
+            )
+        ]
+    )
+    assert exact == []
+
+    invalid, _checks = _findings(
+        probes=[
+            _probe(
+                "https://example.com/",
+                hsts=_hsts(
+                    raw="includeSubDomains",
+                    max_age=None,
+                    include_subdomains=True,
+                    valid=False,
+                ),
+            )
+        ]
+    )
+    assert _codes(invalid) == ["hsts_invalid"]
+    assert invalid[0].details == ["includeSubDomains"]
+
+
+def test_http_error_and_missing_hsts_fail_the_url_check():
+    findings, checks = _findings(
+        probes=[
+            _probe(
+                "https://example.com/",
+                status=404,
+                hsts=_hsts(raw=None, max_age=None, include_subdomains=False, valid=False),
+            )
+        ]
+    )
+    assert _codes(findings) == ["http_error_status", "hsts_missing"]
+    assert {c.name: c.status for c in checks}["url:https://example.com/"] == "fail"
+
+
+def test_hsts_not_evaluated_does_not_warn():
+    findings, _checks = _findings(probes=[_probe("https://example.com/")])
+    assert findings == []

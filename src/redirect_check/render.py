@@ -11,6 +11,7 @@ from rich.text import Text
 
 from redirect_check import __version__
 from redirect_check.certs import EXPIRING_WITHIN_DAYS, expiry_phrase
+from redirect_check.hsts import HSTS_MIN_MAX_AGE
 from redirect_check.models import (
     Check,
     DnsRecord,
@@ -202,7 +203,7 @@ def _dns_row(record: DnsRecord) -> tuple[str, str, Text, str]:
 
 
 def _redirect_table(target: TargetReport) -> Table:
-    table = _table("URL", "Chain", "Final", "Time", "")
+    table = _table("URL", "Chain", "Final", "HSTS", "Time", "")
     statuses = {check.name: check.status for check in target.checks}
     finals = {probe.final_url for probe in target.probes if probe.final_url}
     disagree = len(finals) > 1
@@ -214,6 +215,7 @@ def _redirect_table(target: TargetReport) -> Table:
             Text(probe.url),
             Text(_chain_label(probe)),
             Text(final, style=final_style),
+            _hsts_cell(probe),
             Text(_format_ms(probe.elapsed_ms), style="dim"),
             Text(status.upper(), style=_STYLE.get(status, "")),
         )
@@ -301,6 +303,36 @@ def _join_values(values: list[str], limit: int = 4) -> str:
         return ", ".join(values)
     head = ", ".join(values[:limit])
     return f"{head} +{len(values) - limit} more"
+
+
+def _hsts_cell(probe: ProbeResult) -> Text:
+    policy = probe.hsts
+    if policy is None:
+        return Text("—", style="dim")
+    if policy.raw is None:
+        return Text("missing", style="yellow")
+    if not policy.valid or policy.max_age is None:
+        return Text("invalid", style="yellow")
+    label = _max_age_phrase(policy.max_age)
+    if policy.include_subdomains:
+        label += " · subdomains"
+    if policy.preload:
+        label += " · preload"
+    style = "green" if policy.max_age >= HSTS_MIN_MAX_AGE else "yellow"
+    return Text(label, style=style)
+
+
+def _max_age_phrase(seconds: int) -> str:
+    if seconds and seconds % HSTS_MIN_MAX_AGE == 0:
+        years = seconds // HSTS_MIN_MAX_AGE
+        unit = "year" if years == 1 else "years"
+        return f"{years} {unit}"
+    day = 86_400
+    if seconds and seconds % day == 0:
+        days = seconds // day
+        unit = "day" if days == 1 else "days"
+        return f"{days} {unit}"
+    return f"{seconds}s"
 
 
 def _chain_label(probe: ProbeResult) -> str:

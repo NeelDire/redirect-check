@@ -8,7 +8,8 @@ from urllib.parse import urljoin, urlsplit
 
 import httpx
 
-from redirect_check.models import Hop, ProbeResult
+from redirect_check.hsts import parse_strict_transport_security
+from redirect_check.models import Hop, HstsPolicy, ProbeResult
 from redirect_check.urls import loop_key
 
 REDIRECT_STATUSES = {301, 302, 303, 307, 308}
@@ -24,6 +25,7 @@ async def follow_redirects(
     *,
     max_hops: int,
     timeout: float,
+    hsts: bool = True,
 ) -> ProbeResult:
     if max_hops < 1:
         raise ValueError("max_hops must be at least 1")
@@ -33,6 +35,8 @@ async def follow_redirects(
     loop = False
     too_many = False
     error: str | None = None
+    final_sts: str | None = None
+    saw_final = False
     started = time.perf_counter()
 
     for _ in range(max_hops):
@@ -42,12 +46,14 @@ async def follow_redirects(
             error = f"redirect loop at {current}"
             break
         seen.add(key)
-        hop, nxt = await _one_hop(client, current, timeout)
+        hop, nxt, sts = await _one_hop(client, current, timeout)
         hops.append(hop)
         if hop.error:
             error = hop.error
             break
         if nxt is None:
+            final_sts = sts
+            saw_final = True
             break
         scheme = urlsplit(nxt).scheme.lower()
         if scheme not in {"http", "https"}:
@@ -72,14 +78,32 @@ async def follow_redirects(
         loop=loop,
         too_many_hops=too_many,
         error=error,
+        hsts=_hsts_policy(hsts, saw_final, final_url, final_status, final_sts),
     )
 
 
-async def _one_hop(client: httpx.AsyncClient, url: str, timeout: float) -> tuple[Hop, str | None]:
+def _hsts_policy(
+    enabled: bool,
+    saw_final: bool,
+    final_url: str | None,
+    final_status: int | None,
+    header: str | None,
+) -> HstsPolicy | None:
+    if not enabled or not saw_final or final_status is None:
+        return None
+    if urlsplit(final_url or "").scheme.lower() != "https":
+        return None
+    return parse_strict_transport_security(header)
+
+
+async def _one_hop(
+    client: httpx.AsyncClient, url: str, timeout: float
+) -> tuple[Hop, str | None, str | None]:
     started = time.perf_counter()
     try:
         async with client.stream("GET", url, timeout=timeout) as response:
             location = response.headers.get("location")
+            sts = _first_header(response, "strict-transport-security")
             hop = Hop(
                 url=str(response.url),
                 status=response.status_code,
@@ -95,14 +119,21 @@ async def _one_hop(client: httpx.AsyncClient, url: str, timeout: float) -> tuple
             error=format_transport_error(exc),
             tls_verify_failed=is_cert_verify_error(exc),
         )
-        return hop, None
+        return hop, None, None
 
     if hop.status in REDIRECT_STATUSES:
         if not hop.location:
             hop.error = f"HTTP {hop.status} without a Location header"
-            return hop, None
-        return hop, urljoin(hop.url, hop.location)
-    return hop, None
+            return hop, None, None
+        return hop, urljoin(hop.url, hop.location), sts
+    return hop, None, sts
+
+
+def _first_header(response: httpx.Response, name: str) -> str | None:
+    values = response.headers.get_list(name)
+    if not values:
+        return None
+    return values[0]
 
 
 def _final(
