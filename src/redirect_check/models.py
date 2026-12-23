@@ -48,6 +48,7 @@ class TargetPlan:
     dns_hosts: list[str]
     tls_endpoints: list[tuple[str, int]]
     checked_apex_and_www: bool
+    expect: str | None = None
 
 
 @dataclass
@@ -137,6 +138,7 @@ class TargetReport:
     findings: list[Finding]
     checks: list[Check]
     summary: Summary
+    expect: str | None = None
 
 
 @dataclass

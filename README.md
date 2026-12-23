@@ -46,6 +46,15 @@ A bare domain, or a URL with no path, is checked on **http and https** for **bot
 
 `domains.txt` ignores blank lines and lines that start with `#`. `--file -` reads stdin.
 
+A file line may set an expected landing URL for that target with `<target> -> <expected_url>`. Whitespace around `->` is ignored:
+
+```text
+example.com
+example.org -> https://example.com/
+```
+
+The per-target URL overrides `--expect` for that target only. A line with just the target still uses `--expect` when it is set. Each expected URL must be an absolute `http` or `https` URL with a hostname.
+
 DNS defaults to Cloudflare's JSON DNS-over-HTTPS API, so the answer does not depend on the machine's resolver. `--dns system` uses the OS resolver (dnspython) and prints the nameservers it used. `--doh google` uses Google's JSON API. `--doh-url` points at any other `application/dns-json` endpoint.
 
 ## What a disagreement looks like
@@ -110,7 +119,7 @@ For each target:
 | Redirects | GET each URL, following 301, 302, 303, 307, and 308 up to `--max-hops` (default 10). Response bodies are not downloaded. |
 | TLS | Certificate chain on the HTTPS port: trust against the platform store, hostname match (SAN, then CN, one-label wildcards), issuer, and days left. |
 | Consistency | Whether every finished probe landed on the same URL. |
-| Expect | Present only with `--expect`. Every finished probe must land on that URL. |
+| Expect | Present with `--expect` or a per-target file URL. Every finished probe must land on that URL. |
 
 A hostname that does not resolve is still connected, when possible, so a disagreement between DNS-over-HTTPS and the network you are on shows up as its own warning.
 
@@ -137,7 +146,7 @@ The header counts **checks**, not lines of output. A check fails if any failure 
 | `https_downgrade` | fail | An HTTPS URL ended on HTTP |
 | `http_not_https` | warn | An HTTP URL never moved to HTTPS |
 | `destination_mismatch` | fail | Variants landed on different URLs |
-| `expect_mismatch` | fail | A variant missed `--expect` |
+| `expect_mismatch` | fail | A variant missed the expected landing URL |
 | `tls_expired` | fail | Not valid anymore |
 | `tls_not_yet_valid` | fail | Not valid yet |
 | `tls_hostname_mismatch` | fail | Certificate names do not match the host |

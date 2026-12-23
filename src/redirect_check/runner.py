@@ -192,7 +192,7 @@ async def _check_plan(
         records=records,
         probes=list(probes),
         tls_results=list(tls_results),
-        expect=settings.expect,
+        expect=plan.expect if plan.expect is not None else settings.expect,
     )
     return TargetReport(
         target=plan.target,
@@ -207,6 +207,7 @@ async def _check_plan(
         findings=findings,
         checks=checks,
         summary=summarize(checks),
+        expect=plan.expect if plan.expect is not None else settings.expect,
     )
 
 
