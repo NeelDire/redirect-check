@@ -78,7 +78,8 @@
         "tls": { "type": "array", "items": { "$ref": "#/$defs/tls" } },
         "findings": { "type": "array", "items": { "$ref": "#/$defs/finding" } },
         "checks": { "type": "array", "items": { "$ref": "#/$defs/check" } },
-        "summary": { "$ref": "#/$defs/summary" }
+        "summary": { "$ref": "#/$defs/summary" },
+        "expect": { "anyOf": [{ "type": "null" }, { "type": "string" }] }
       }
     },
     "dns": {

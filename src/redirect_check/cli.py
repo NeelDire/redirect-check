@@ -49,7 +49,7 @@ def run(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     no_color = bool(args.no_color or os.environ.get("NO_COLOR"))
     try:
-        targets = _targets(args)
+        targets, expects = _targets(args)
         expect = _expect(args.expect)
     except (TargetError, ValueError, OSError) as exc:
         _fail(str(exc), no_color=no_color)
@@ -58,7 +58,7 @@ def run(argv: list[str] | None = None) -> int:
         _fail("pass at least one domain or URL, or use --file", no_color=no_color)
         return 2
     try:
-        plans = parse_targets(targets, include_www=not args.no_www)
+        plans = parse_targets(targets, include_www=not args.no_www, expects=expects)
     except TargetError as exc:
         _fail(str(exc), no_color=no_color)
         return 2
@@ -112,7 +112,10 @@ def _parser() -> argparse.ArgumentParser:
         "--file",
         "-f",
         metavar="PATH",
-        help="read targets from PATH (or - for stdin); blank lines and # comments are ignored",
+        help=(
+            "read targets from PATH (or - for stdin); blank lines and # comments are ignored; "
+            "a line may be '<target> -> <expected_url>' to override --expect for that target"
+        ),
     )
     parser.add_argument(
         "--expect",
@@ -172,14 +175,17 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _targets(args: argparse.Namespace) -> list[str]:
+def _targets(args: argparse.Namespace) -> tuple[list[str], list[str | None]]:
     items = list(args.targets)
+    expects: list[str | None] = [None] * len(items)
     if args.file:
-        items.extend(_read_list(args.file))
-    return items
+        file_items, file_expects = _read_list(args.file)
+        items.extend(file_items)
+        expects.extend(file_expects)
+    return items, expects
 
 
-def _read_list(path: str) -> list[str]:
+def _read_list(path: str) -> tuple[list[str], list[str | None]]:
     if path == "-":
         text = sys.stdin.read()
     else:
@@ -188,12 +194,43 @@ def _read_list(path: str) -> list[str]:
             raise TargetError(f"file not found: {path}")
         text = file.read_text(encoding="utf-8")
     found: list[str] = []
-    for line in text.splitlines():
+    expects: list[str | None] = []
+    errors: list[str] = []
+    for number, line in enumerate(text.splitlines(), start=1):
         stripped = line.strip()
         if not stripped or stripped.startswith("#"):
             continue
-        found.append(stripped)
-    return found
+        try:
+            target, expect = _parse_file_line(stripped)
+        except TargetError as exc:
+            errors.append(f"line {number}: {exc}")
+            continue
+        found.append(target)
+        expects.append(expect)
+    if errors:
+        raise TargetError("\n".join(errors))
+    return found, expects
+
+
+def _parse_file_line(line: str) -> tuple[str, str | None]:
+    if "->" not in line:
+        return line, None
+    parts = [part.strip() for part in line.split("->")]
+    if len(parts) > 2:
+        raise TargetError(f"multiple '->' separators in {line!r}")
+    target, expected = parts
+    if not target:
+        raise TargetError(f"missing target before '->' in {line!r}")
+    if not expected:
+        raise TargetError(f"missing expected URL after '->' in {line!r}")
+    return target, _file_expect(expected)
+
+
+def _file_expect(value: str) -> str:
+    parts = urlsplit(value)
+    if parts.scheme not in {"http", "https"} or not parts.hostname:
+        raise TargetError(f"expected URL {value!r} must be an absolute http or https URL")
+    return value
 
 
 def _expect(value: str | None) -> str | None:

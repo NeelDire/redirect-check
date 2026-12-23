@@ -18,12 +18,21 @@ class TargetError(ValueError):
     """The user passed a target this tool will not check."""
 
 
-def parse_targets(raws: list[str], *, include_www: bool) -> list[TargetPlan]:
+def parse_targets(
+    raws: list[str],
+    *,
+    include_www: bool,
+    expects: list[str | None] | None = None,
+) -> list[TargetPlan]:
+    if expects is None:
+        expects = [None] * len(raws)
+    if len(expects) != len(raws):
+        raise TargetError("each target must have a matching expected URL slot")
     plans: list[TargetPlan] = []
     errors: list[str] = []
-    for raw in raws:
+    for raw, expect in zip(raws, expects, strict=True):
         try:
-            plans.append(parse_target(raw, include_www=include_www))
+            plans.append(parse_target(raw, include_www=include_www, expect=expect))
         except TargetError as exc:
             errors.append(str(exc))
     if errors:
@@ -31,20 +40,23 @@ def parse_targets(raws: list[str], *, include_www: bool) -> list[TargetPlan]:
     return plans
 
 
-def parse_target(raw: str, *, include_www: bool) -> TargetPlan:
+def parse_target(raw: str, *, include_www: bool, expect: str | None = None) -> TargetPlan:
     text = raw.strip()
     if not text:
         raise TargetError("empty target")
     if "://" in text:
-        return _from_url(text, include_www=include_www)
-    if "/" in text or "\\" in text or any(c.isspace() for c in text):
+        plan = _from_url(text, include_www=include_www)
+    elif "/" in text or "\\" in text or any(c.isspace() for c in text):
         raise TargetError(
             f"{raw!r} is not a bare domain or an absolute URL. "
             "Use example.com or https://example.com/path."
         )
-    host, port = _split_host_port(text)
-    host = _validate_host(host, original=raw)
-    return _plan_site(text, host, port, include_www=include_www)
+    else:
+        host, port = _split_host_port(text)
+        host = _validate_host(host, original=raw)
+        plan = _plan_site(text, host, port, include_www=include_www)
+    plan.expect = expect
+    return plan
 
 
 def _from_url(raw: str, *, include_www: bool) -> TargetPlan:
