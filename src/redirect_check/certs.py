@@ -194,8 +194,19 @@ def _sni(host: str) -> str | None:
     return host
 
 
+def _exception_text(exc: BaseException) -> str:
+    """Prefer the human message. ssl.SSLError with one string arg stringifies as a tuple."""
+    strerror = getattr(exc, "strerror", None)
+    if isinstance(strerror, str) and strerror.strip():
+        return strerror
+    args = getattr(exc, "args", ())
+    if len(args) == 1 and isinstance(args[0], str):
+        return args[0]
+    return str(exc)
+
+
 def _clean_ssl(exc: BaseException) -> str:
-    text = str(exc)
+    text = _exception_text(exc)
     if "certificate verify failed:" in text:
         text = text.split("certificate verify failed:", 1)[1]
         text = text.split("(_ssl")[0]
@@ -209,4 +220,4 @@ def format_socket_error(exc: BaseException) -> str:
         return "connection refused"
     if isinstance(exc, socket.gaierror):
         return f"DNS lookup failed: {exc}"
-    return " ".join(str(exc).split())[:300] or exc.__class__.__name__
+    return " ".join(_exception_text(exc).split())[:300] or exc.__class__.__name__
