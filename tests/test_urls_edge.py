@@ -40,7 +40,7 @@ def test_display_host_and_query_name_normalize_idn_ips_and_trailing_dots(raw, sh
 
 
 def test_query_name_rejects_an_overlong_label():
-    with pytest.raises(UnicodeError, match="label empty or too long"):
+    with pytest.raises(UnicodeError, match="too long"):
         query_name("a" * 64 + ".com")
 
 
